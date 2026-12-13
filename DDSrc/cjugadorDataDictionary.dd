@@ -37,7 +37,7 @@ Class cjugadorDataDictionary is a DataDictionary
         Set Field_Value_Table Field jugador.Nacionalidad to Nacionalidad
         Set Field_Class_Name Field jugador.Nacionalidad to "Combo"
         
-        Set ParentNullAllowed equipo.File_Number to True
+        
 
     End_Procedure
 

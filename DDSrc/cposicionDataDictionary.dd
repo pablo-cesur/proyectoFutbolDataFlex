@@ -14,6 +14,8 @@ Class cposicionDataDictionary is a DataDictionary
         //Protección PK
         Set Protect_Key_State to True
         Set Key_Field_State Field posicion.ID to True
+        
+        Set Add_Client_File to jugadorposicion.File_Number
 
         Set Foreign_Field_Option DD_KEYFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to True

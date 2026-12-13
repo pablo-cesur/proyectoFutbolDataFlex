@@ -9,10 +9,14 @@ Use cWebMenuItem.pkg
 Use cWebForm.pkg
 Use cWebButton.pkg
 Use cWebCombo.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
 Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
 
 Object oZoomJugador is a cWebView
     Set piColumnCount to 12
@@ -34,8 +38,17 @@ Object oZoomJugador is a cWebView
         Set DDO_Server To oequipo_DD
     End_Object 
 
-    Set Main_DD To ojugador_DD
-    Set Server  To ojugador_DD
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to ojugador_DD
+        Set DDO_Server to oposicion_DD
+        Set Constrain_File to jugador.File_Number
+    End_Object
+    
+    Set Main_DD to ojugador_DD
+    Set Server to ojugador_DD
 
 
     Object oWebMainPanel is a cWebPanel
@@ -81,22 +94,35 @@ Object oZoomJugador is a cWebView
             Procedure OnPrompt
                 Send NavigatePath
             End_Procedure
-        End_Object
+        End_Object      // cierra oequipoNombre
+
+        Object oEditarPosicionesBtn is a cWebButton
+            Set psCaption to "Editar Posiciones"
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+
+            WebRegisterPath ntNavigateForward oSelectJugadorPosicion
+
+            Procedure OnClick
+                Send NavigatePath
+            End_Procedure
+        End_Object      // cierra el botón
         
-        //Creamos el botón
-        Object oBtnVerPosiciones is a cWebButton
-             Set psCaption to "Ver posiciones"
-             Set piColumnSpan to 4
-             Set piColumnIndex to 0
+        Object oPosicionesList is a cWebList
+            Set Server to ojugadorposicion_DD
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set piMinHeight to 200
+            Set peDbGridType to gtAllData
 
-             WebRegisterPath ntNavigateForward oSelectJugadorPosicion
-
-                Procedure OnClick
-                     Send NavigatePath
-                End_Procedure
+            Object oPosicionNombre is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posición"
+                Set piWidth to 100
+            End_Object
         End_Object
-    End_Object 
-
+    End_Object          // cierra oWebMainPanel  
+       
     Object oActionGroup is a cWebMenuGroup
 
         Object oSaveBtn is a cWebMenuItem
@@ -155,8 +181,7 @@ Object oZoomJugador is a cWebView
         WebSet pbRender of oSaveBtn to False
         WebSet pbRender of oCancelChangesBtn to False
         WebSet pbRender of oDeleteBtn to False
-        //Añadimos para que aparezca solo si hay un jugador cargado
-        WebSet pbRender of oBtnVerPosiciones to bHasRecord
+        
 
         If (NavigateData.bReadOnly) Begin
             WebSet pbRender of oEditBtn to True
