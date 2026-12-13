@@ -30,5 +30,18 @@ Class centrenadorDataDictionary is a DataDictionary
         Set ParentNullAllowed equipo.File_Number to True
 
     End_Procedure
+    
+    //Procedure para guardar NULL en vez de 0 con OnSaveRecord
+    
+    Procedure OnSaveRecord
+        Forward Send OnSaveRecord
+
+        // Sin equipo: guardar NULL en vez de 0
+        If (Entrenador.EquipoID = 0) Begin
+            Set_Attribute DF_FIELD_IS_NULL of Entrenador.File_Number 5 to True
+        End
+    End_Procedure
+        
+    
 
 End_Class

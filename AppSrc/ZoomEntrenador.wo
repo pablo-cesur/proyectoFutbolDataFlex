@@ -123,16 +123,35 @@ Object oZoomEntrenador is a cWebView
             End_Procedure
 
         End_Object 
+        
+        //Botón para despedir entrenador
+        Object oDespedirBtn is a cWebMenuItem
+            Set psCaption to "Despedir Entrenador"
+
+            Procedure OnClick
+                Boolean bHayEquipo
+
+                Get HasRecord of oequipo_DD to bHayEquipo
+                If (not(bHayEquipo)) Procedure_Return
+
+                // Desvincula el equipo (no lo borra) y guarda
+                Send Request_ClearBindingTable of (oequipoNombre(oWebMainPanel))
+                Send Request_Save
+            End_Procedure
+        End_Object
     End_Object 
 
     Procedure SetActionButtons
         tWebNavigateData NavigateData
         Boolean bHasRecord
         Handle hoDD
+        //Variable para que el botón de despedir solo aparezca si el entrenador tiene equipo
+        Boolean bHasEquipo 
 
         Get Server to hoDD
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
+        Get HasRecord of oequipo_DD to bHasEquipo 
 
         // let's hide all buttons and then Show the ones we want
         WebSet pbRender of oEditBtn to False
@@ -148,6 +167,8 @@ Object oZoomEntrenador is a cWebView
             WebSet pbRender of oCancelChangesBtn to True
             WebSet pbRender of oDeleteBtn to bHasRecord
         End
+        
+         WebSet pbRender of oDespedirBtn to (bHasRecord and bHasEquipo)
     End_Procedure
 
     Procedure OnViewSaved Handle hoServer Boolean bChanged
