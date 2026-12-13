@@ -3,6 +3,10 @@
 Open entrenador
 Open equipo
 
+Object Nacionalidad is a CodeValidationTable
+    Set Type_Value to "NACION"
+End_Object
+
 Class centrenadorDataDictionary is a DataDictionary
     
     Procedure Construct_Object
@@ -26,6 +30,9 @@ Class centrenadorDataDictionary is a DataDictionary
 
         Set Field_Option Field entrenador.Apellido DD_REQUIRED to True
         Set Field_Option Field entrenador.Apellido DD_COMMIT   to True
+
+        Set Field_Value_Table Field entrenador.Nacionalidad to Nacionalidad
+        Set Field_Class_Name Field entrenador.Nacionalidad to "Combo"
         
         Set ParentNullAllowed equipo.File_Number to True
 
