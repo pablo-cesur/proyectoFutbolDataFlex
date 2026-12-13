@@ -11,6 +11,10 @@ Class cjugadorDataDictionary is a DataDictionary
         Set Main_File to jugador.File_Number
 
         Set Add_Server_File to equipo.File_Number
+        
+        //Protección PK
+        Set Protect_Key_State to True
+        Set Key_Field_State Field jugador.ID to True
 
         Set Add_Client_File to jugadorposicion.File_Number
 
@@ -18,6 +22,15 @@ Class cjugadorDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to True
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
+        
+        // Nombre y apellido: obligatorios y no modificables tras guardar
+        Set Field_Option Field jugador.Nombre   DD_REQUIRED to True
+        Set Field_Option Field jugador.Nombre   DD_COMMIT   to True
+
+        Set Field_Option Field jugador.Apellido DD_REQUIRED to True
+        Set Field_Option Field jugador.Apellido DD_COMMIT   to True
+        
+        Set ParentNullAllowed equipo.File_Number to True
 
     End_Procedure
 

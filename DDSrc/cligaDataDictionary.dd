@@ -10,11 +10,26 @@ Class cligaDataDictionary is a DataDictionary
         Set Main_File to liga.File_Number
 
         Set Add_Client_File to equipo.File_Number
+        
+        //Protección PK
+        Set Protect_Key_State to True
+        Set Key_Field_State Field liga.ID to True
 
         Set Foreign_Field_Option DD_KEYFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to True
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
+        
+        // Nombre y apellido: obligatorios y no modificables tras guardar
+        Set Field_Option Field liga.Nombre   DD_REQUIRED to True
+        Set Field_Option Field liga.Nombre   DD_COMMIT   to True
+       
+        Set Field_Option liga.Pais DD_REQUIRED to True
+        
+        //Validación por rango
+        
+        Set Field_Value_Range Field Liga.EquiposMax to 1 20
+        
 
     End_Procedure
 
