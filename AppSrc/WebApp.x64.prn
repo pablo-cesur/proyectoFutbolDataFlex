@@ -1,5 +1,5 @@
 Compiling Program: C:\DataFlex Projects\FutbolWebApp\AppSrc\WebApp.src
-Memory Available: 77068091392
+Memory Available: 81172959232
 1>Use AllWebAppClasses.pkg
 Using pre-compiled package ALLWEBAPPCLASSES.PKG
 Including file: AllWebAppClasses.x64.pkd    (C:\Program Files\DataFlex 25.0\Pkg\AllWebAppClasses.x64.pkd)
@@ -3746,102 +3746,161 @@ Including file: SelectJugadorPosicion.wo    (C:\DataFlex Projects\FutbolWebApp\A
 39272>>>    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
 39274>>>        Set DDO_Server to ojugador_DD
 39275>>>        Set DDO_Server to oposicion_DD
-39276>>>        Set Constrain_File to jugador.File_Number
+39276>>>        Set Constrain_File to jugador.File_Number  // solo las filas de este jugador
 39277>>>    End_Object
 39278>>>
-39278>>>    // DDO aparte para la lista con TODAS las posiciones
-39278>>>    Object oTodasPosiciones_DD is a cposicionDataDictionary
-39280>>>    End_Object
-39281>>>
-39281>>>    Set Main_DD to ojugadorposicion_DD
-39282>>>    Set Server  to ojugadorposicion_DD
+39278>>>    Set Main_DD to ojugadorposicion_DD
+39279>>>    Set Server  to ojugadorposicion_DD
+39280>>>
+39280>>>    Object oWebMainPanel is a cWebPanel
+39282>>>        Set piColumnCount to 12
 39283>>>
-39283>>>    Object oWebMainPanel is a cWebPanel
-39285>>>        Set piColumnCount to 12
-39286>>>
-39286>>>        Object oTodasPosicionesList is a cWebList
-39288>>>            Set Server to oTodasPosiciones_DD
-39289>>>            Set piColumnSpan to 6
-39290>>>            Set piColumnIndex to 0
-39291>>>            Set piMinHeight to 300
-39292>>>            Set peDbGridType to gtAllData
-39293>>>
-39293>>>            Object oTodasNombre is a cWebColumn
-39295>>>                Entry_Item posicion.Nombre
-39296>>>                Set psCaption to "Todas las posiciones"
-39297>>>                Set piWidth to 100
-39298>>>            End_Object
-39299>>>        End_Object
-39300>>>
-39300>>>        Object oPosicionesJugadorList is a cWebList
-39302>>>            Set piColumnSpan to 6
-39303>>>            Set piColumnIndex to 6
-39304>>>            Set piMinHeight to 300
-39305>>>            Set peDbGridType to gtAllData
-39306>>>
-39306>>>            Object oPosicionNombre is a cWebColumn
-39308>>>                Entry_Item posicion.Nombre
-39309>>>                Set psCaption to "Posiciones del jugador"
-39310>>>                Set piWidth to 100
-39311>>>            End_Object
-39312>>>        End_Object
-39313>>>
-39313>>>        Object oAnadirBtn is a cWebButton
-39315>>>            Set psCaption to "Añadir posición"
-39316>>>            Set piColumnSpan to 6
-39317>>>            Set piColumnIndex to 0
-39318>>>
-39318>>>            Procedure OnClick
-39321>>>                String sRowID
-39321>>>                RowID riPosicion
-39321>>>                Integer iPosicionID
-39321>>>
-39321>>>                // Posición marcada en la lista de la izquierda
-39321>>>                WebGet psCurrentRowID of oTodasPosicionesList to sRowID
-39322>>>                Move (DeserializeRowID(sRowID)) to riPosicion
-39323>>>                Send FindByRowId of oTodasPosiciones_DD posicion.File_Number riPosicion
-39324>>>                If (not(Found)) Procedure_Return
-39327>>>                Move posicion.ID to iPosicionID
-39328>>>
-39328>>>                // ¿La tiene ya?
-39328>>>                Send Find of ojugadorposicion_DD FIRST_RECORD 1
-39329>>>                While (Found)
-39333>>>                    If (jugadorposicion.PosicionID = iPosicionID) Begin
-39335>>>                        Send UserError "El jugador ya tiene esa posición"
-39336>>>                        Procedure_Return
-39337>>>                    End
-39337>>>>
-39337>>>                    Send Find of ojugadorposicion_DD NEXT_RECORD 1
-39338>>>                Loop
-39339>>>>
-39339>>>
-39339>>>                // Crear la relación y guardar
-39339>>>                Send Clear of ojugadorposicion_DD
-39340>>>                Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
-39341>>>                Set Field_Changed_State of ojugadorposicion_DD Field jugadorposicion.PosicionID to True
-39342>>>                Send Request_Save of ojugadorposicion_DD
-39343>>>
-39343>>>                Send GridRefresh of oPosicionesJugadorList
-39344>>>            End_Procedure
-39345>>>        End_Object
-39346>>>    End_Object
-39347>>>End_Object
-39348> 
-39348>    Set phoDefaultView to oDashboard
-39349>
-39349>End_Object
-39350>
-39350>Send StartWebApp of oWebApp
-39351>
+39283>>>       
+39283>>>        Object oTodasPosicionesList is a cWebList
+39285>>>            Set Server to oposicion_DD
+39286>>>            Set piColumnSpan to 5
+39287>>>            Set piColumnIndex to 0
+39288>>>            Set piMinHeight to 400
+39289>>>            Set peDbGridType to gtAllData
+39290>>>
+39290>>>            Object oTodasNombre is a cWebColumn
+39292>>>                Entry_Item posicion.Nombre
+39293>>>                Set psCaption to "Posiciones totales"
+39294>>>                Set piWidth to 100
+39295>>>            End_Object
+39296>>>        End_Object
+39297>>>
+39297>>>       
+39297>>>        Object oBorrarBtn is a cWebButton
+39299>>>            Set psCaption to "<-"
+39300>>>            Set piColumnSpan to 1
+39301>>>            Set piColumnIndex to 5
+39302>>>
+39302>>>            Procedure OnClick
+39305>>>                String sRowID
+39305>>>                RowID riRelacion
+39305>>>                Integer iTotal iJugadorID
+39305>>>                Boolean bEncontrada
+39305>>>
+39305>>>                // 1. Fila marcada a la derecha
+39305>>>                WebGet psCurrentRowID of oPosicionesJugadorList to sRowID
+39306>>>                If (sRowID = "") Procedure_Return
+39309>>>
+39309>>>                // 2. Contar las posiciones del jugador recorriendo la tabla
+39309>>>                Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+39310>>>                Move 0 to iTotal
+39311>>>                Clear jugadorposicion
+39312>>>                Find gt jugadorposicion by Index.1
+39313>>>>
+39313>>>                While (Found)
+39317>>>                    If (jugadorposicion.JugadorID = iJugadorID) Increment iTotal
+39320>>>                    Find gt jugadorposicion by Index.1
+39321>>>>
+39321>>>                Loop
+39322>>>>
+39322>>>
+39322>>>                If (iTotal <= 1) Begin
+39324>>>                    Send ShowInfoBox "Un jugador debe tener al menos una posición"
+39325>>>                    Procedure_Return
+39326>>>                End
+39326>>>>
+39326>>>
+39326>>>                // 3. Cargar la fila en el buffer, borrarla y quitarla de pantalla
+39326>>>                Move (DeserializeRowID(sRowID)) to riRelacion
+39327>>>                Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riRelacion
+39328>>>                Get HasRecord of ojugadorposicion_DD to bEncontrada
+39329>>>                If (not(bEncontrada)) Procedure_Return
+39332>>>
+39332>>>                Send Request_Delete of ojugadorposicion_DD
+39333>>>                Send RemoveRow of oPosicionesJugadorList sRowID
+39334>>>            End_Procedure
+39335>>>        End_Object
+39336>>>
+39336>>>       
+39336>>>        Object oAnadirBtn is a cWebButton
+39338>>>            Set psCaption to "->"
+39339>>>            Set piColumnSpan to 1
+39340>>>            Set piColumnIndex to 6
+39341>>>
+39341>>>            Procedure OnClick
+39344>>>                String sRowID
+39344>>>                RowID riPosicion
+39344>>>                Integer iPosicionID
+39344>>>                Integer iJugadorID
+39344>>>
+39344>>>                // 1. Fila marcada a la izquierda (el RowID es el de posicion)
+39344>>>                WebGet psCurrentRowID of oTodasPosicionesList to sRowID
+39345>>>                If (sRowID = "") Procedure_Return
+39348>>>
+39348>>>                // 2. Cargarla en el buffer del DDO
+39348>>>                Move (DeserializeRowID(sRowID)) to riPosicion
+39349>>>                Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
+39350>>>                Get Field_Current_Value of oposicion_DD Field posicion.ID to iPosicionID
+39351>>>
+39351>>>                // 3. Si el jugador ya la tiene, avisar
+39351>>>                Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+39352>>>                Clear jugadorposicion
+39353>>>                Find gt jugadorposicion by Index.1
+39354>>>>
+39354>>>                While (Found)
+39358>>>                    If (jugadorposicion.JugadorID = iJugadorID and jugadorposicion.PosicionID = iPosicionID) Begin
+39360>>>                        Send ShowInfoBox "El jugador ya tiene esa posición"
+39361>>>                        Procedure_Return
+39362>>>                    End
+39362>>>>
+39362>>>                    Find gt jugadorposicion by Index.1
+39363>>>>
+39363>>>                Loop
+39364>>>>
+39364>>>
+39364>>>                // 4. Crear el registro nuevo y refrescar la lista de la derecha
+39364>>>                Send Clear of ojugadorposicion_DD
+39365>>>                Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
+39366>>>                Set Field_Changed_State of ojugadorposicion_DD Field jugadorposicion.PosicionID to True
+39367>>>                Send Request_Save of ojugadorposicion_DD
+39368>>>                Send GridRefresh of oPosicionesJugadorList
+39369>>>            End_Procedure
+39370>>>        End_Object
+39371>>>
+39371>>>        // ---------- Derecha: posiciones del jugador ----------
+39371>>>        Object oPosicionesJugadorList is a cWebList
+39373>>>            Set piColumnSpan to 5
+39374>>>            Set piColumnIndex to 7
+39375>>>            Set piMinHeight to 400
+39376>>>            Set peDbGridType to gtAllData
+39377>>>
+39377>>>            Object oPosicionNombre is a cWebColumn
+39379>>>                Entry_Item posicion.Nombre
+39380>>>                Set psCaption to "Posiciones del jugador"
+39381>>>                Set piWidth to 100
+39382>>>            End_Object
+39383>>>        End_Object
+39384>>>    End_Object
+39385>>>
+39385>>>    Procedure OnNavigateForward tWebNavigateData NavigateData Handle hoInvokingView Handle hoInvokingObject
+39388>>>        String sNombre sApellido
+39388>>>
+39388>>>        Get Field_Current_Value of ojugador_DD Field jugador.Nombre   to sNombre
+39389>>>        Get Field_Current_Value of ojugador_DD Field jugador.Apellido to sApellido
+39390>>>        WebSet psCaption to (SFormat("Posiciones de: %1 %2", Trim(sNombre), Trim(sApellido)))
+39391>>>    End_Procedure
+39392>>>End_Object
+39393> 
+39393>    Set phoDefaultView to oDashboard
+39394>
+39394>End_Object
+39395>
+39395>Send StartWebApp of oWebApp
+39396>
 Summary
-Memory Available: 77062369280
+Memory Available: 81158983680
 Total Warnings : 0
 Total Errors   : 0
-Total Symbols  : 25663
+Total Symbols  : 25672
 Total Resources: 0
-Total Commands : 39350
+Total Commands : 39395
 Total Windows  : 0
 Total Pages    : 0
-Static Data    : 486675
-Message area   : 265761
-Total Blocks   : 17416
+Static Data    : 487303
+Message area   : 266010
+Total Blocks   : 17432
