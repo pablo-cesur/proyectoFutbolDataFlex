@@ -13,7 +13,7 @@ Use cWebColumn.pkg
 Use SelectJugador.wo
 Use SelectEntrenador.wo
 Use SelectLiga.wo
-Use SelectPosicion.wo
+Use oSubirFiles.wo
 Use SelectEquipo.wo
 
 Object oDashboard is a cWebView
@@ -125,13 +125,13 @@ Object oDashboard is a cWebView
                 
             End_Object
             
-            Object oTilePosicion is a cWebHtmlBox
+            Object oTileSubirFiles is a cWebHtmlBox
                 Set pbServerOnClick to True
                 Set piColumnSpan to 6
                 Set piColumnIndex to 3
                 Set psCSSClass to "Tile LightAlternate"
-                Set psHtml to '<div class="WebCon_Sizer" data-ServerOnClick="openview"><div Class="Tile_Title">Posiciones</div><div class="Tile_Subtitle"></div></div>'
-                WebRegisterPath ntNavigateForwardCustom oSelectPosicion               
+                Set psHtml to '<div class="WebCon_Sizer" data-ServerOnClick="openview"><div Class="Tile_Title">Subir archivos</div><div class="Tile_Subtitle">Documentos PDF</div></div>'
+                WebRegisterPath ntNavigateForwardCustom oSubirFiles               
                 // WebRegisterPath ntNavigateForwardCustom oYourViewName
                 
                 Procedure OnClick String sId String sParam

@@ -1,0 +1,254 @@
+﻿// oSubirFiles.wo
+// Vista para subir documentos PDF a las carpetas Uploads\blanco y Uploads\negro.
+// DataFlex 25.0 - Mobile WebApp
+
+Use cWebView.pkg
+Use cWebGroup.pkg
+Use cWebLabel.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropFileHelper.pkg
+
+Object oSubirFiles is a cWebView
+    Set psCaption to "Subir archivos"
+    Set peWebViewStyle to wvsDrilldown
+    Set piColumnCount to 12
+    Set pbShowCaption to False
+    Set piMaxWidth to 1024
+
+    // -----------------------------------------------------------------
+    // ZONA DE CARGA MANUAL: siempre guarda los archivos en \blanco.
+    // psAccept filtra el selector del navegador; la validación real
+    // también se realiza en el servidor antes y después de la carga.
+    // -----------------------------------------------------------------
+    Object oSubirBlanco is a cWebFileUploadButton
+        Set piColumnSpan to 12
+        Set psCaption to "Seleccionar PDF para Blanco"
+        Set psAccept to ".pdf,application/pdf"
+        Set pbMultiFile to True
+        Set pbServerOnUploadFinished to True
+
+        Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+            String sPath
+            Boolean bAllowed
+
+            Get IsPdfFileName of oSubirFiles sFileName to bAllowed
+            If (not(bAllowed)) Begin
+                Send ShowInfoBox of ghoWebApp "Solo se permiten archivos PDF (.pdf)." "Formato no permitido"
+                Function_Return ""
+            End
+
+            Get BuildTargetPath of oSubirFiles "blanco" sFileName to sPath
+            Function_Return sPath
+        End_Function
+
+        Procedure OnFileFinished String sFileName String sLocalPath
+            Boolean bValidPdf
+            Forward Send OnFileFinished sFileName sLocalPath
+
+            Get IsPdfContent of oSubirFiles sLocalPath to bValidPdf
+            If (not(bValidPdf)) Begin
+                EraseFile sLocalPath
+                Send ShowInfoBox of ghoWebApp "El archivo no contiene una cabecera PDF válida y se ha eliminado." "Archivo rechazado"
+            End
+        End_Procedure
+    End_Object
+
+    // -----------------------------------------------------------------
+    // ZONA BLANCO: admite soltar archivos PDF y los guarda en \blanco.
+    // -----------------------------------------------------------------
+    Object oGroupBlanco is a cWebGroup
+        Set piColumnSpan to 6
+        Set piColumnCount to 12
+        Set psCaption to "BLANCO"
+        Set pbShowBorder to True
+        Set psBackgroundColor to "#F4F4F4"
+        Set psTextColor to "#222222"
+        Set psToolTip to "Arrastra y suelta aquí los archivos PDF para guardarlos en blanco."
+
+        Object oBlancoInfo is a cWebLabel
+            Set piColumnSpan to 12
+            Set psCaption to "Suelta aquí tus PDF"
+        End_Object
+    End_Object
+
+    // -----------------------------------------------------------------
+    // ZONA NEGRO: admite soltar archivos PDF y los guarda en \negro.
+    // -----------------------------------------------------------------
+    Object oGroupNegro is a cWebGroup
+        Set piColumnSpan to 6
+        Set piColumnCount to 12
+        Set psCaption to "NEGRO"
+        Set pbShowBorder to True
+        Set psBackgroundColor to "#333333"
+        Set psTextColor to "#FFFFFF"
+        Set psToolTip to "Arrastra y suelta aquí los archivos PDF para guardarlos en negro."
+
+        Object oNegroInfo is a cWebLabel
+            Set piColumnSpan to 12
+            Set psCaption to "Suelta aquí tus PDF"
+        End_Object
+    End_Object
+
+    // -----------------------------------------------------------------
+    // Helper de drag & drop. Cada grupo es una zona de destino distinta.
+    // OnFileDrop decide la carpeta según el grupo donde se suelta el PDF.
+    // -----------------------------------------------------------------
+    Object oFileDropHelper is a cWebDragDropFileHelper
+        Set pbServerOnUploadFinished to True
+
+        Send RegisterDropTarget oGroupBlanco C_WebDropOnControl
+        Send RegisterDropTarget oGroupNegro C_WebDropOnControl
+
+        Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+            String sFolderName sPath
+            Boolean bAllowed
+
+            Get IsPdfFileName of oSubirFiles sFileName to bAllowed
+            If (not(bAllowed)) Begin
+                Send ShowInfoBox of ghoWebApp "Solo se permiten archivos PDF (.pdf)." "Formato no permitido"
+                Function_Return ""
+            End
+
+            Move "" to sFolderName
+            If (hoDropTarget = oGroupBlanco) Begin
+                Move "blanco" to sFolderName
+            End
+            If (hoDropTarget = oGroupNegro) Begin
+                Move "negro" to sFolderName
+            End
+
+            // Si el destino no es uno de los dos grupos permitidos, cancelar.
+            If (sFolderName = "") Begin
+                Function_Return ""
+            End
+
+            Get BuildTargetPath of oSubirFiles sFolderName sFileName to sPath
+            Function_Return sPath
+        End_Function
+
+        Procedure OnFileFinished String sFileName String sLocalPath
+            Boolean bValidPdf
+            Forward Send OnFileFinished sFileName sLocalPath
+
+            Get IsPdfContent of oSubirFiles sLocalPath to bValidPdf
+            If (not(bValidPdf)) Begin
+                EraseFile sLocalPath
+                Send ShowInfoBox of ghoWebApp "El archivo no contiene una cabecera PDF válida y se ha eliminado." "Archivo rechazado"
+            End
+        End_Procedure
+    End_Object
+
+    // -----------------------------------------------------------------
+    // Preparación de carpetas. UploadFolder crea la carpeta Uploads
+    // estándar de DataFlex; aquí creamos sus dos subcarpetas.
+    // Registrar la carpeta padre permite cargar en ambas subcarpetas.
+    // -----------------------------------------------------------------
+    Procedure End_Construct_Object
+        String sUploadRoot sFolder
+        Boolean bExists
+        Forward Send End_Construct_Object
+
+        Get UploadFolder of ghoWebApp True to sUploadRoot
+        If (Right(sUploadRoot, 1) = "\") Begin
+            Move (Left(sUploadRoot, Length(sUploadRoot) - 1)) to sUploadRoot
+        End
+        If (sUploadRoot <> "") Begin
+            Move (sUploadRoot + "\blanco") to sFolder
+            File_Exist sFolder bExists
+            If (not(bExists)) Begin
+                Make_Directory sFolder
+            End
+
+            Move (sUploadRoot + "\negro") to sFolder
+            File_Exist sFolder bExists
+            If (not(bExists)) Begin
+                Make_Directory sFolder
+            End
+
+            Send RegisterUploadFolder of ghoWebResourceManager sUploadRoot
+        End
+    End_Procedure
+
+    // Valida el nombre y la extensión. Se bloquean separadores de ruta
+    // para evitar que un nombre recibido altere la carpeta de destino.
+    Function IsPdfFileName String sFileName Returns Boolean
+        String sLowerName
+
+        Move (Lowercase(Trim(sFileName))) to sLowerName
+        If (Length(sLowerName) < 4) Function_Return False
+        If (Right(sLowerName, 4) <> ".pdf") Function_Return False
+        If (Pos("/", sFileName) > 0) Function_Return False
+        If (Pos("\", sFileName) > 0) Function_Return False
+        If (Pos(":", sFileName) > 0) Function_Return False
+
+        Function_Return True
+    End_Function
+
+    // Devuelve una ruta única para no sobrescribir otro PDF con el mismo
+    // nombre. Si ya existe, añade _1, _2, etc. antes de la extensión.
+    Function UniquePdfPath String sFolder String sFileName Returns String
+        String sBase sCandidate sPath
+        Integer iSuffix
+        Boolean bExists
+
+        Move (Left(sFileName, Length(sFileName) - 4)) to sBase
+        Move sFileName to sCandidate
+        Move 1 to iSuffix
+
+        Repeat
+            Move (sFolder + "\" + sCandidate) to sPath
+            File_Exist sPath bExists
+            If (bExists) Begin
+                Move (sBase + "_" + Trim(String(iSuffix)) + ".pdf") to sCandidate
+                Increment iSuffix
+            End
+        Until (not(bExists))
+
+        Function_Return sPath
+    End_Function
+
+    // Construye la ruta final bajo Uploads\blanco o Uploads\negro.
+    Function BuildTargetPath String sFolderName String sFileName Returns String
+        String sUploadRoot sFolder sPath
+        Boolean bExists
+
+        If (sFolderName <> "blanco" and sFolderName <> "negro") Function_Return ""
+
+        Get UploadFolder of ghoWebApp True to sUploadRoot
+        If (sUploadRoot = "") Function_Return ""
+        If (Right(sUploadRoot, 1) = "\") Begin
+            Move (Left(sUploadRoot, Length(sUploadRoot) - 1)) to sUploadRoot
+        End
+
+        Move (sUploadRoot + "\" + sFolderName) to sFolder
+        File_Exist sFolder bExists
+        If (not(bExists)) Begin
+            Make_Directory sFolder
+            File_Exist sFolder bExists
+        End
+        If (not(bExists)) Function_Return ""
+
+        Get UniquePdfPath of oSubirFiles sFolder sFileName to sPath
+        Function_Return sPath
+    End_Function
+
+    // Comprobación del contenido real: no basta con que el nombre termine
+    // en .pdf; los primeros cinco bytes deben ser la firma estándar %PDF-.
+    Function IsPdfContent String sFilePath Returns Boolean
+        String sHeader
+        Boolean bExists
+
+        Move "" to sHeader
+        File_Exist sFilePath bExists
+        If (not(bExists)) Function_Return False
+
+        Direct_Input channel 9 ("Binary:" + sFilePath)
+        If (not(SeqEof)) Begin
+            Read_Block channel 9 sHeader 5
+        End
+        Close_Input channel 9
+
+        Function_Return (sHeader = "%PDF-")
+    End_Function
+
+End_Object
