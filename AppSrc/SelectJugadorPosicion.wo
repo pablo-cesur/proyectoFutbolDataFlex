@@ -3,6 +3,7 @@ Use cWebPanel.pkg
 Use cWebList.pkg
 Use cWebColumn.pkg
 Use cWebButton.pkg
+Use cWebDragDropHelper.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -42,6 +43,7 @@ Object oSelectJugadorPosicion is a cWebView
     Object oWebMainPanel is a cWebPanel
         Set piColumnCount to 12
 
+    //Nota para mí: mirar attach
        
         Object oTodasPosicionesList is a cWebList
             Set Server to oposicion_DD
@@ -49,6 +51,7 @@ Object oSelectJugadorPosicion is a cWebView
             Set piColumnIndex to 0
             Set piMinHeight to 400
             Set peDbGridType to gtAllData
+            Set pbDragDropEnabled to True
 
             Object oTodasNombre is a cWebColumn
                 Entry_Item posicion.Nombre
@@ -147,6 +150,7 @@ Object oSelectJugadorPosicion is a cWebView
             Set piColumnIndex to 7
             Set piMinHeight to 400
             Set peDbGridType to gtAllData
+            Set pbDragDropEnabled to True
 
             Object oPosicionNombre is a cWebColumn
                 Entry_Item posicion.Nombre
@@ -163,4 +167,82 @@ Object oSelectJugadorPosicion is a cWebView
         Get Field_Current_Value of ojugador_DD Field jugador.Apellido to sApellido
         WebSet psCaption to (SFormat("Posiciones de: %1 %2", Trim(sNombre), Trim(sApellido)))
     End_Procedure
+    
+    
+    Object oAterrizarDespegar is a cWebDragDropHelper
+        
+        Procedure End_Construct_Object
+            Forward Send End_Construct_Object
+            Send RegisterDragSource oTodasPosicionesList C_WebDragListRow
+            Send RegisterDragSource oPosicionesJugadorList C_WebDragListRow
+            Send RegisterDropTarget oTodasPosicionesList C_WebDropListRow
+            Send RegisterDropTarget oPosicionesJugadorList C_WebDropListRow
+        End_Procedure
+        
+            Procedure OnDrop Handle hoDragSource Handle hoDropTarget WebDropPosition eDropPosition
+                String sRowID
+                RowID riPosicion riRelacion
+                Integer iPosicionID iJugadorID iTotal
+                Boolean bEncontrada
+
+                // Izquierda -> Derecha: añadir posición
+                If (hoDragSource = oTodasPosicionesList and hoDropTarget = oPosicionesJugadorList) Begin
+                    WebGet psCurrentRowID of oTodasPosicionesList to sRowID
+                    If (sRowID = "") Procedure_Return
+
+                    Move (DeserializeRowID(sRowID)) to riPosicion
+                    Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
+                    Get Field_Current_Value of oposicion_DD Field posicion.ID to iPosicionID
+
+                    Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+                    Clear jugadorposicion
+                    Find gt jugadorposicion by Index.1
+                    While (Found)
+                        If (jugadorposicion.JugadorID = iJugadorID and jugadorposicion.PosicionID = iPosicionID) Begin
+                            Send ShowInfoBox "El jugador ya tiene esa posición"
+                            Procedure_Return
+                        End
+                        Find gt jugadorposicion by Index.1
+                    Loop
+
+                    Send Clear of ojugadorposicion_DD
+                    Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
+                    Set Field_Changed_State of ojugadorposicion_DD Field jugadorposicion.PosicionID to True
+                    Send Request_Save of ojugadorposicion_DD
+                    Send GridRefresh of oPosicionesJugadorList
+                    Procedure_Return
+                End
+
+                // Derecha -> Izquierda: quitar posición
+                If (hoDragSource = oPosicionesJugadorList and hoDropTarget = oTodasPosicionesList) Begin
+                    WebGet psCurrentRowID of oPosicionesJugadorList to sRowID
+                    If (sRowID = "") Procedure_Return
+
+                    Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+                    Move 0 to iTotal
+                    Clear jugadorposicion
+                    Find gt jugadorposicion by Index.1
+                    While (Found)
+                        If (jugadorposicion.JugadorID = iJugadorID) Increment iTotal
+                        Find gt jugadorposicion by Index.1
+                    Loop
+
+                    If (iTotal <= 1) Begin
+                        Send ShowInfoBox "Un jugador debe tener al menos una posición"
+                        Procedure_Return
+                    End
+
+                    Move (DeserializeRowID(sRowID)) to riRelacion
+                    Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riRelacion
+                    Get HasRecord of ojugadorposicion_DD to bEncontrada
+                    If (not(bEncontrada)) Procedure_Return
+
+                    Send Request_Delete of ojugadorposicion_DD
+                    Send RemoveRow of oPosicionesJugadorList sRowID
+                    Procedure_Return
+                End
+            End_Procedure
+
+        End_Object
+
 End_Object
